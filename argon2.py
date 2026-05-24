@@ -7,7 +7,6 @@ it. The source of Argon2 is available at
 https://github.com/P-H-C/phc-winner-argon2
 """
 
-import imp
 import sys
 from ctypes import (
     c_char_p,
@@ -18,10 +17,29 @@ from ctypes import (
     create_string_buffer,
 )
 
+try:
+    from importlib.util import find_spec
+except ImportError:
+    find_spec = None
+    import imp
+
 
 IS_PY2 = sys.version_info < (3, 0, 0, 'final', 0)
 
-ARGON2_LIB = cdll.LoadLibrary(imp.find_module('_argon2')[1])
+
+def _load_argon2_lib():
+    if find_spec is None:
+        module_path = imp.find_module('_argon2')[1]
+    else:
+        spec = find_spec('_argon2')
+        if spec is None or spec.origin is None:
+            raise ImportError('No module named _argon2')
+        module_path = spec.origin
+
+    return cdll.LoadLibrary(module_path)
+
+
+ARGON2_LIB = _load_argon2_lib()
 
 C_ARGON2_HASH = ARGON2_LIB.argon2_hash
 C_ARGON2_HASH.argtypes = [
